@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Integrated Timer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="mode-focus">
+  <div id="app" class="app-shell">
+    <!-- Top-Left Option Buttons -->
+    <nav class="option-buttons" aria-label="App Controls">
+      <button id="btn-settings" class="icon-btn" title="Settings" aria-label="Open Settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3.2"></circle>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+        </svg>
+      </button>
+      <button id="btn-tasks" class="icon-btn" title="Tasks & Categories" aria-label="Open Tasks and Categories">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+          <path d="M2 10h20"></path>
+        </svg>
+      </button>
+    </nav>
+
+    <!-- Main Timer Stage -->
+    <main class="timer-stage">
+      <!-- Sequence Badge (shown when multi-step Pomodoro sequence is active) -->
+      <div id="sequence-banner" class="sequence-banner hidden">
+        <span id="sequence-step-label">Step 1 of 4 · Focus</span>
+        <button id="btn-stop-sequence" class="sequence-stop-btn" title="Stop multi-step sequence">End Sequence</button>
+      </div>
+
+      <div class="clocks-canvas" id="clocks-canvas">
+        <!-- SVG Layer for Rings, Curved Text, Time Slider Handle, and Curved Volume Sliders -->
+        <svg id="timer-svg" viewBox="0 0 840 760" class="timer-svg" aria-hidden="true">
+          <defs>
+            <filter id="focus-glow" x="-15%" y="-15%" width="130%" height="130%">
+              <feDropShadow dx="0" dy="6" stdDeviation="14" flood-color="#6440ff" flood-opacity="0.28" />
+            </filter>
+            <filter id="break-glow" x="-15%" y="-15%" width="130%" height="130%">
+              <feDropShadow dx="0" dy="6" stdDeviation="14" flood-color="#ffcf33" flood-opacity="0.35" />
+            </filter>
+            <!-- Curved text path for Focus Title (upper-left inside Focus circle, center 355,390, r=235) -->
+            <path id="focus-title-path" d="M 125 430 A 235 235 0 0 1 495 200" />
+            <!-- Curved text path for Break Title (upper-left inside Break circle, center 490,480, r=155) -->
+            <path id="break-title-path" d="M 342 435 A 155 155 0 0 1 530 330" />
+          </defs>
+
+          <!-- BREAK CIRCLE GROUP (rendered first when in Focus mode, moved to top via JS when in Break mode) -->
+          <g id="svg-break-group" class="clock-group">
+            <!-- Outer fill & track -->
+            <circle cx="490" cy="480" r="196" class="break-fill" />
+            <circle cx="490" cy="480" r="196" class="break-track" />
+            <!-- Progress arc -->
+            <circle id="break-progress-arc" cx="490" cy="480" r="196" class="break-progress" />
+            <!-- Curved Title -->
+            <text class="break-curved-title">
+              <textPath href="#break-title-path" startOffset="24%">Break</textPath>
+            </text>
+            <!-- Break Time Slider Handle -->
+            <g id="break-time-handle" class="time-handle break-handle" style="cursor: grab;">
+              <rect x="-11" y="-21" width="22" height="42" rx="11" class="handle-pill break-handle-pill" />
+              <path d="M 0 -13 L -4 -6 L 4 -6 Z" class="handle-arrow break-handle-arrow" />
+              <path d="M 0 13 L -4 6 L 4 6 Z" class="handle-arrow break-handle-arrow" />
+            </g>
+            <!-- Break Volume Slider (concentric arc at r=238 around 490,480) -->
+            <g id="break-volume-group" class="volume-group">
+              <path id="break-vol-track" class="vol-track break-vol-track" fill="none" />
+              <path id="break-vol-fill" class="vol-fill break-vol-fill" fill="none" />
+              <!-- Full Volume Icon (top) -->
+              <g id="break-vol-max-icon" class="vol-icon break-vol-icon" transform="translate(630, 287)">
+                <polygon points="-6,-3 -2,-3 3,-7 3,7 -2,3 -6,3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+                <path d="M 6 -4 A 5 5 0 0 1 6 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+                <path d="M 9 -6.5 A 8.5 8.5 0 0 1 9 6.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+              </g>
+              <!-- Mute Volume Icon (bottom) -->
+              <g id="break-vol-mute-icon" class="vol-icon break-vol-icon" transform="translate(672, 633)">
+                <polygon points="-6,-3 -2,-3 3,-7 3,7 -2,3 -6,3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+                <line x1="6" y1="-3" x2="11" y2="3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+                <line x1="11" y1="-3" x2="6" y2="3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+              </g>
+              <!-- Play/Pause Thumb Pill -->
+              <g id="break-vol-thumb" class="vol-thumb" style="cursor: grab;">
+                <rect x="-13" y="-34" width="26" height="68" rx="13" class="vol-pill break-vol-pill" />
+                <path id="break-vol-play-icon" d="M -3 -5 L 5 0 L -3 5 Z" class="vol-play-glyph break-vol-glyph" />
+                <g id="break-vol-pause-icon" class="vol-play-glyph break-vol-glyph hidden">
+                  <rect x="-4" y="-5" width="2.8" height="10" rx="1" />
+                  <rect x="1.5" y="-5" width="2.8" height="10" rx="1" />
+                </g>
+              </g>
+            </g>
+          </g>
+
+          <!-- FOCUS CIRCLE GROUP -->
+          <g id="svg-focus-group" class="clock-group">
+            <circle cx="355" cy="390" r="285" class="focus-fill" />
+            <circle cx="355" cy="390" r="285" class="focus-track" />
+            <circle id="focus-progress-arc" cx="355" cy="390" r="285" class="focus-progress" />
+            <text id="focus-curved-title-text" class="focus-curved-title">
+              <textPath id="focus-title-textpath" href="#focus-title-path" startOffset="8%">Focus Project 1</textPath>
+            </text>
+            <!-- Focus Time Slider Handle -->
+            <g id="focus-time-handle" class="time-handle focus-handle" style="cursor: grab;">
+              <rect x="-12" y="-23" width="24" height="46" rx="12" class="handle-pill focus-handle-pill" />
+              <path d="M 0 -14 L -4.5 -6.5 L 4.5 -6.5 Z" class="handle-arrow focus-handle-arrow" />
+              <path d="M 0 14 L -4.5 6.5 L 4.5 6.5 Z" class="handle-arrow focus-handle-arrow" />
+            </g>
+            <!-- Focus Volume Slider (concentric arc at r=335 around 355,390) -->
+            <g id="focus-volume-group" class="volume-group">
+              <path id="focus-vol-track" class="vol-track focus-vol-track" fill="none" />
+              <path id="focus-vol-fill" class="vol-fill focus-vol-fill" fill="none" />
+              <!-- Full Volume Icon (top) -->
+              <g id="focus-vol-max-icon" class="vol-icon focus-vol-icon" transform="translate(384, 56)">
+                <polygon points="-6,-3 -2,-3 3,-7 3,7 -2,3 -6,3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+                <path d="M 6 -4 A 5 5 0 0 1 6 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+                <path d="M 9 -6.5 A 8.5 8.5 0 0 1 9 6.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+              </g>
+              <!-- Mute Volume Icon (bottom) -->
+              <g id="focus-vol-mute-icon" class="vol-icon focus-vol-icon" transform="translate(685, 448)">
+                <polygon points="-6,-3 -2,-3 3,-7 3,7 -2,3 -6,3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+                <line x1="6" y1="-3" x2="11" y2="3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+                <line x1="11" y1="-3" x2="6" y2="3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+              </g>
+              <!-- Play/Pause Thumb Pill -->
+              <g id="focus-vol-thumb" class="vol-thumb" style="cursor: grab;">
+                <rect x="-14" y="-36" width="28" height="72" rx="14" class="vol-pill focus-vol-pill" />
+                <path id="focus-vol-play-icon" d="M -3 -6 L 6 0 L -3 6 Z" class="vol-play-glyph focus-vol-glyph" />
+                <g id="focus-vol-pause-icon" class="vol-play-glyph focus-vol-glyph hidden">
+                  <rect x="-4.5" y="-6" width="3" height="12" rx="1" />
+                  <rect x="1.5" y="-6" width="3" height="12" rx="1" />
+                </g>
+              </g>
+            </g>
+          </g>
+        </svg>
+
+        <!-- HTML Overlay for Focus Circle Inner Controls -->
+        <div id="focus-inner-overlay" class="circle-inner-overlay focus-overlay">
+          <div id="focus-tasks-list" class="focus-tasks-list"></div>
+          <button id="focus-time-display" class="time-display focus-time-display" title="Click to Start / Pause">25:00</button>
+          <div class="duration-controls focus-duration-controls">
+            <button id="focus-minus" class="adj-btn" title="Decrease duration" aria-label="Decrease Focus duration">−</button>
+            <div class="duration-label">
+              <span id="focus-duration-num" class="duration-num">25</span>
+              <span class="duration-unit">min</span>
+            </div>
+            <button id="focus-plus" class="adj-btn" title="Increase duration" aria-label="Increase Focus duration">+</button>
+          </div>
+          <div id="focus-status-hint" class="status-hint">Click time to start</div>
+        </div>
+
+        <!-- HTML Overlay for Break Circle Inner Controls -->
+        <div id="break-inner-overlay" class="circle-inner-overlay break-overlay">
+          <button id="break-time-display" class="time-display break-time-display" title="Click to Start / Pause">5:00</button>
+          <div class="duration-controls break-duration-controls">
+            <button id="break-minus" class="adj-btn" title="Decrease duration" aria-label="Decrease Break duration">−</button>
+            <div class="duration-label">
+              <span id="break-duration-num" class="duration-num">5</span>
+              <span class="duration-unit">min</span>
+            </div>
+            <button id="break-plus" class="adj-btn" title="Increase duration" aria-label="Increase Break duration">+</button>
+          </div>
+          <div id="break-status-hint" class="status-hint">Click time to start</div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Activity Log Panel (Right Side in Landscape / Pull-up Drawer in Portrait) -->
+    <aside id="activity-log-panel" class="activity-log-panel" aria-label="Session Activity Log">
+      <div id="log-pull-handle" class="log-pull-handle" title="Pull up or tap to expand log" aria-label="Pull up Activity Log">
+        <span class="pull-bar"></span>
+      </div>
+      <header class="log-header">
+        <button id="btn-toggle-log" class="log-expand-btn" title="Expand / Collapse Log" aria-label="Toggle Log Size">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 3 21 3 21 9"></polyline>
+            <polyline points="9 21 3 21 3 15"></polyline>
+            <line x1="21" y1="3" x2="14" y2="10"></line>
+            <line x1="3" y1="21" x2="10" y2="14"></line>
+          </svg>
+        </button>
+        <h2 id="log-date-heading" class="log-date">Monday, December 14th</h2>
+      </header>
+      <div class="log-divider"></div>
+      <div class="log-timeline-wrapper">
+        <div class="log-vertical-line"></div>
+        <div id="log-entries" class="log-entries"></div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- MODAL: Task & Category Selector (shown on join & on folder click) -->
+  <div id="modal-tasks" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-tasks-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modal-tasks-title">Plan Your Focus Session</h3>
+        <button class="modal-close" data-close="modal-tasks" aria-label="Close">&times;</button>
+      </div>
+      <p class="modal-subtitle">Choose one category/project and select or add up to <strong>3 tasks</strong> to focus on.</p>
+
+      <div class="section-block">
+        <label class="field-label">Category / Project</label>
+        <div id="category-pills" class="category-pills"></div>
+        <div class="inline-add-row">
+          <input id="input-new-category" type="text" placeholder="New category name (e.g. Design Homework)" maxlength="40" />
+          <button id="btn-add-category" class="btn-secondary">+ Add Category</button>
+        </div>
+      </div>
+
+      <div class="section-block">
+        <div class="tasks-header-row">
+          <label class="field-label">Tasks in <span id="selected-cat-label">Focus Project 1</span></label>
+          <span id="selected-count-badge" class="count-badge">0 / 3 selected</span>
+        </div>
+        <div id="modal-task-list" class="modal-task-list"></div>
+        <div class="inline-add-row">
+          <input id="input-new-task" type="text" placeholder="Write a task to work on..." maxlength="80" />
+          <button id="btn-add-task" class="btn-secondary">+ Add Task</button>
+        </div>
+      </div>
+
+      <div class="section-block">
+        <label class="field-label">Background Music (Optional)</label>
+        <div class="music-row">
+          <div class="music-col">
+            <span class="sub-label">Focus Music</span>
+            <select id="tasks-select-focus-music"></select>
+            <label class="upload-btn">
+              Upload Focus MP3
+              <input id="tasks-upload-focus-mp3" type="file" accept=".mp3,audio/mpeg" hidden />
+            </label>
+          </div>
+          <div class="music-col">
+            <span class="sub-label">Break Music</span>
+            <select id="tasks-select-break-music"></select>
+            <label class="upload-btn">
+              Upload Break MP3
+              <input id="tasks-upload-break-mp3" type="file" accept=".mp3,audio/mpeg" hidden />
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button id="btn-start-with-tasks" class="btn-primary">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Settings (Gear icon) -->
+  <div id="modal-settings" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-settings-title">
+    <div class="modal-card modal-card-wide">
+      <div class="modal-header">
+        <h3 id="modal-settings-title">Timer & Music Settings</h3>
+        <button class="modal-close" data-close="modal-settings" aria-label="Close">&times;</button>
+      </div>
+
+      <div class="settings-grid">
+        <div class="section-block">
+          <label class="field-label" for="setting-focus-dur">Focus Duration (min)</label>
+          <input id="setting-focus-dur" type="number" min="1" max="180" value="25" />
+        </div>
+        <div class="section-block">
+          <label class="field-label" for="setting-focus-inc">Focus +/− Increment (min)</label>
+          <input id="setting-focus-inc" type="number" min="1" max="30" value="5" />
+        </div>
+        <div class="section-block">
+          <label class="field-label" for="setting-break-dur">Break Duration (min)</label>
+          <input id="setting-break-dur" type="number" min="1" max="60" value="5" />
+        </div>
+        <div class="section-block">
+          <label class="field-label" for="setting-break-inc">Break +/− Increment (min)</label>
+          <input id="setting-break-inc" type="number" min="1" max="15" value="2" />
+        </div>
+      </div>
+
+      <hr class="modal-hr" />
+
+      <div class="section-block">
+        <label class="field-label">Background Music</label>
+        <div class="music-row">
+          <div class="music-col">
+            <span class="sub-label">Focus Music</span>
+            <select id="select-focus-music"></select>
+            <label class="upload-btn">
+              Upload Focus MP3
+              <input id="upload-focus-mp3" type="file" accept=".mp3,audio/mpeg" hidden />
+            </label>
+          </div>
+          <div class="music-col">
+            <span class="sub-label">Break Music</span>
+            <select id="select-break-music"></select>
+            <label class="upload-btn">
+              Upload Break MP3
+              <input id="upload-break-mp3" type="file" accept=".mp3,audio/mpeg" hidden />
+            </label>
+          </div>
+        </div>
+        <p class="helper-text">Uploaded MP3s are saved in your browser (IndexedDB) and resume from where they stopped across sessions.</p>
+      </div>
+
+      <hr class="modal-hr" />
+
+      <div class="section-block">
+        <div class="tasks-header-row">
+          <label class="field-label">Multi-Step Session (Pomodoro Sequence)</label>
+          <label class="toggle-inline">
+            <input id="toggle-sequence" type="checkbox" />
+            <span>Enable Sequence</span>
+          </label>
+        </div>
+        <div id="sequence-builder" class="sequence-builder hidden">
+          <div id="sequence-steps-list" class="sequence-steps-list"></div>
+          <div class="inline-add-row">
+            <select id="new-step-type">
+              <option value="focus">Focus</option>
+              <option value="break">Break</option>
+            </select>
+            <input id="new-step-mins" type="number" min="1" max="120" value="25" />
+            <button id="btn-add-seq-step" class="btn-secondary">+ Add Step</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button id="btn-save-settings" class="btn-primary">Save Settings</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Confirm Switch (when clicking inactive circle) -->
+  <div id="modal-confirm" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-confirm-title">
+    <div class="modal-card modal-card-sm">
+      <div class="modal-header">
+        <h3 id="modal-confirm-title">Start Break?</h3>
+        <button class="modal-close" data-close="modal-confirm" aria-label="Close">&times;</button>
+      </div>
+      <p id="modal-confirm-msg" class="modal-subtitle">Do you wish to start the Break?</p>
+      <div class="modal-footer">
+        <button class="btn-secondary" data-close="modal-confirm">Cancel</button>
+        <button id="btn-confirm-yes" class="btn-primary">Yes</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Session Reflection (90s timer, tasks checkoff, notes, star rating) -->
+  <div id="modal-reflection" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-reflection-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modal-reflection-title">Session Reflection</h3>
+        <span id="reflection-countdown" class="reflection-timer-pill">1:30</span>
+      </div>
+      <p class="modal-subtitle">Take up to 1m 30s to reflect and rate your Focus session before Break begins.</p>
+
+      <div id="reflection-tasks-block" class="section-block">
+        <label class="field-label">Completed Tasks</label>
+        <div id="reflection-tasks-list" class="reflection-tasks-list"></div>
+      </div>
+
+      <div class="section-block">
+        <label class="field-label" for="reflection-notes">Reflection Notes</label>
+        <textarea id="reflection-notes" rows="3" placeholder="How did this focus session go?"></textarea>
+      </div>
+
+      <div id="reflection-rating-block" class="section-block">
+        <label class="field-label">Rating</label>
+        <div id="reflection-stars" class="star-rating" role="radiogroup" aria-label="Session Rating"></div>
+      </div>
+
+      <div id="reflection-next-tasks-block" class="section-block hidden">
+        <div class="tasks-header-row">
+          <label class="field-label">Tasks for Upcoming Focus</label>
+          <span id="reflection-next-count" class="count-badge">0 / 3 selected</span>
+        </div>
+        <div id="reflection-cat-pills" class="category-pills" style="margin-bottom:8px;"></div>
+        <div id="reflection-next-task-list" class="modal-task-list"></div>
+        <div class="inline-add-row">
+          <input id="reflection-new-task" type="text" placeholder="Add a task for next focus..." maxlength="80" />
+          <button id="btn-reflection-add-task" class="btn-secondary" type="button">+ Add</button>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button id="btn-submit-reflection" class="btn-primary">Save & Start Break</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
