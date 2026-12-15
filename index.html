@@ -37,7 +37,7 @@
 
       <div class="clocks-canvas" id="clocks-canvas">
         <!-- SVG Layer for Rings, Curved Text, Time Slider Handle, and Curved Volume Sliders -->
-        <svg id="timer-svg" viewBox="0 0 840 760" class="timer-svg" aria-hidden="true">
+        <svg id="timer-svg" viewBox="0 0 840 770" class="timer-svg" aria-hidden="true">
           <defs>
             <filter id="focus-glow" x="-15%" y="-15%" width="130%" height="130%">
               <feDropShadow dx="0" dy="6" stdDeviation="14" flood-color="#6440ff" flood-opacity="0.28" />
@@ -45,22 +45,22 @@
             <filter id="break-glow" x="-15%" y="-15%" width="130%" height="130%">
               <feDropShadow dx="0" dy="6" stdDeviation="14" flood-color="#ffcf33" flood-opacity="0.35" />
             </filter>
-            <!-- Curved text path for Focus Title (upper-left inside Focus circle, center 355,390, r=235) -->
-            <path id="focus-title-path" d="M 125 430 A 235 235 0 0 1 495 200" />
-            <!-- Curved text path for Break Title (upper-left inside Break circle, center 490,480, r=155) -->
-            <path id="break-title-path" d="M 342 435 A 155 155 0 0 1 530 330" />
+            <!-- Curved text path for Focus Title (upper-left inside Focus circle, center 355,370, r=230) -->
+            <path id="focus-title-path" d="M 130 410 A 230 230 0 0 1 490 185" />
+            <!-- Curved text path for Break Title (upper-left inside Break circle, center 445,535, r=148) -->
+            <path id="break-title-path" d="M 303 492 A 148 148 0 0 1 482 390" />
           </defs>
 
           <!-- BREAK CIRCLE GROUP (rendered first when in Focus mode, moved to top via JS when in Break mode) -->
           <g id="svg-break-group" class="clock-group">
             <!-- Outer fill & track -->
-            <circle cx="490" cy="480" r="196" class="break-fill" />
-            <circle cx="490" cy="480" r="196" class="break-track" />
+            <circle id="break-fill-circle" cx="445" cy="535" r="188" class="break-fill" />
+            <circle cx="445" cy="535" r="188" class="break-track" />
             <!-- Progress arc -->
-            <circle id="break-progress-arc" cx="490" cy="480" r="196" class="break-progress" />
+            <circle id="break-progress-arc" cx="445" cy="535" r="188" class="break-progress" />
             <!-- Curved Title -->
             <text class="break-curved-title">
-              <textPath href="#break-title-path" startOffset="24%">Break</textPath>
+              <textPath href="#break-title-path" startOffset="22%">Break</textPath>
             </text>
             <!-- Break Time Slider Handle -->
             <g id="break-time-handle" class="time-handle break-handle" style="cursor: grab;">
@@ -68,29 +68,29 @@
               <path d="M 0 -13 L -4 -6 L 4 -6 Z" class="handle-arrow break-handle-arrow" />
               <path d="M 0 13 L -4 6 L 4 6 Z" class="handle-arrow break-handle-arrow" />
             </g>
-            <!-- Break Volume Slider (concentric arc at r=238 around 490,480) -->
+            <!-- Break Volume Slider (concentric arc at r=234 around 445,535) -->
             <g id="break-volume-group" class="volume-group">
               <path id="break-vol-track" class="vol-track break-vol-track" fill="none" />
               <path id="break-vol-fill" class="vol-fill break-vol-fill" fill="none" />
-              <!-- Full Volume Icon (top) -->
-              <g id="break-vol-max-icon" class="vol-icon break-vol-icon" transform="translate(630, 287)">
+              <!-- Full Volume Icon (top, -26 deg at r=234) -->
+              <g id="break-vol-max-icon" class="vol-icon break-vol-icon" transform="translate(655, 432)">
                 <polygon points="-6,-3 -2,-3 3,-7 3,7 -2,3 -6,3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
                 <path d="M 6 -4 A 5 5 0 0 1 6 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
                 <path d="M 9 -6.5 A 8.5 8.5 0 0 1 9 6.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
               </g>
-              <!-- Mute Volume Icon (bottom) -->
-              <g id="break-vol-mute-icon" class="vol-icon break-vol-icon" transform="translate(672, 633)">
+              <!-- Mute Volume Icon (bottom, +56 deg at r=234) -->
+              <g id="break-vol-mute-icon" class="vol-icon break-vol-icon" transform="translate(576, 729)">
                 <polygon points="-6,-3 -2,-3 3,-7 3,7 -2,3 -6,3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
                 <line x1="6" y1="-3" x2="11" y2="3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
                 <line x1="11" y1="-3" x2="6" y2="3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
               </g>
-              <!-- Play/Pause Thumb Pill -->
+              <!-- Circular Play/Pause Thumb -->
               <g id="break-vol-thumb" class="vol-thumb" style="cursor: grab;">
-                <rect x="-13" y="-34" width="26" height="68" rx="13" class="vol-pill break-vol-pill" />
+                <circle cx="0" cy="0" r="15" class="vol-pill break-vol-pill" />
                 <path id="break-vol-play-icon" d="M -3 -5 L 5 0 L -3 5 Z" class="vol-play-glyph break-vol-glyph" />
                 <g id="break-vol-pause-icon" class="vol-play-glyph break-vol-glyph hidden">
-                  <rect x="-4" y="-5" width="2.8" height="10" rx="1" />
-                  <rect x="1.5" y="-5" width="2.8" height="10" rx="1" />
+                  <rect x="-4" y="-5" width="2.6" height="10" rx="1" />
+                  <rect x="1.4" y="-5" width="2.6" height="10" rx="1" />
                 </g>
               </g>
             </g>
@@ -98,9 +98,9 @@
 
           <!-- FOCUS CIRCLE GROUP -->
           <g id="svg-focus-group" class="clock-group">
-            <circle cx="355" cy="390" r="285" class="focus-fill" />
-            <circle cx="355" cy="390" r="285" class="focus-track" />
-            <circle id="focus-progress-arc" cx="355" cy="390" r="285" class="focus-progress" />
+            <circle id="focus-fill-circle" cx="355" cy="370" r="280" class="focus-fill" />
+            <circle cx="355" cy="370" r="280" class="focus-track" />
+            <circle id="focus-progress-arc" cx="355" cy="370" r="280" class="focus-progress" />
             <text id="focus-curved-title-text" class="focus-curved-title">
               <textPath id="focus-title-textpath" href="#focus-title-path" startOffset="8%">Focus Project 1</textPath>
             </text>
@@ -110,29 +110,29 @@
               <path d="M 0 -14 L -4.5 -6.5 L 4.5 -6.5 Z" class="handle-arrow focus-handle-arrow" />
               <path d="M 0 14 L -4.5 6.5 L 4.5 6.5 Z" class="handle-arrow focus-handle-arrow" />
             </g>
-            <!-- Focus Volume Slider (concentric arc at r=335 around 355,390) -->
+            <!-- Focus Volume Slider (concentric arc at r=332 around 355,370) -->
             <g id="focus-volume-group" class="volume-group">
               <path id="focus-vol-track" class="vol-track focus-vol-track" fill="none" />
               <path id="focus-vol-fill" class="vol-fill focus-vol-fill" fill="none" />
-              <!-- Full Volume Icon (top) -->
-              <g id="focus-vol-max-icon" class="vol-icon focus-vol-icon" transform="translate(384, 56)">
+              <!-- Full Volume Icon (top, -83 deg at r=332) -->
+              <g id="focus-vol-max-icon" class="vol-icon focus-vol-icon" transform="translate(396, 40)">
                 <polygon points="-6,-3 -2,-3 3,-7 3,7 -2,3 -6,3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
                 <path d="M 6 -4 A 5 5 0 0 1 6 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
                 <path d="M 9 -6.5 A 8.5 8.5 0 0 1 9 6.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
               </g>
-              <!-- Mute Volume Icon (bottom) -->
-              <g id="focus-vol-mute-icon" class="vol-icon focus-vol-icon" transform="translate(685, 448)">
+              <!-- Mute Volume Icon (bottom, +2 deg at r=332) -->
+              <g id="focus-vol-mute-icon" class="vol-icon focus-vol-icon" transform="translate(687, 382)">
                 <polygon points="-6,-3 -2,-3 3,-7 3,7 -2,3 -6,3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
                 <line x1="6" y1="-3" x2="11" y2="3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
                 <line x1="11" y1="-3" x2="6" y2="3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
               </g>
-              <!-- Play/Pause Thumb Pill -->
+              <!-- Circular Play/Pause Thumb -->
               <g id="focus-vol-thumb" class="vol-thumb" style="cursor: grab;">
-                <rect x="-14" y="-36" width="28" height="72" rx="14" class="vol-pill focus-vol-pill" />
-                <path id="focus-vol-play-icon" d="M -3 -6 L 6 0 L -3 6 Z" class="vol-play-glyph focus-vol-glyph" />
+                <circle cx="0" cy="0" r="17" class="vol-pill focus-vol-pill" />
+                <path id="focus-vol-play-icon" d="M -3.5 -5.5 L 5.5 0 L -3.5 5.5 Z" class="vol-play-glyph focus-vol-glyph" />
                 <g id="focus-vol-pause-icon" class="vol-play-glyph focus-vol-glyph hidden">
-                  <rect x="-4.5" y="-6" width="3" height="12" rx="1" />
-                  <rect x="1.5" y="-6" width="3" height="12" rx="1" />
+                  <rect x="-4.5" y="-5.5" width="3" height="11" rx="1" />
+                  <rect x="1.5" y="-5.5" width="3" height="11" rx="1" />
                 </g>
               </g>
             </g>
@@ -275,7 +275,7 @@
         </div>
         <div class="section-block">
           <label class="field-label" for="setting-break-inc">Break +/− Increment (min)</label>
-          <input id="setting-break-inc" type="number" min="1" max="15" value="2" />
+          <input id="setting-break-inc" type="number" min="1" max="20" value="1" />
         </div>
       </div>
 

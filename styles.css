@@ -148,8 +148,8 @@ body.mode-break .sequence-banner {
 /* Clocks Canvas: fixed aspect ratio container that scales smoothly */
 .clocks-canvas {
   position: relative;
-  width: min(100%, calc((100vh - 48px) * 840 / 760), 780px);
-  aspect-ratio: 840 / 760;
+  width: min(100%, calc((100vh - 48px) * 840 / 770), 780px);
+  aspect-ratio: 840 / 770;
   container-type: inline-size;
   user-select: none;
 }
@@ -182,11 +182,11 @@ body.mode-break .sequence-banner {
   stroke-width: 24;
   stroke-linecap: round;
   transform: rotate(-90deg);
-  transform-origin: 355px 390px;
+  transform-origin: 355px 370px;
 }
 
 .focus-curved-title {
-  font-size: 40px;
+  font-size: 38px;
   font-weight: 800;
   fill: var(--focus-primary);
   letter-spacing: -0.01em;
@@ -208,7 +208,7 @@ body.mode-break .sequence-banner {
   stroke-width: 20;
   stroke-linecap: round;
   transform: rotate(-90deg);
-  transform-origin: 490px 480px;
+  transform-origin: 445px 535px;
 }
 
 .break-curved-title {
@@ -224,13 +224,18 @@ body.mode-focus #svg-focus-group {
   filter: url(#focus-glow);
 }
 
+body.mode-focus #focus-fill-circle {
+  cursor: pointer;
+}
+
 body.mode-focus #svg-break-group {
   opacity: 0.42;
   filter: saturate(0.5);
   cursor: pointer;
 }
 
-body.mode-focus #break-volume-group {
+body.mode-focus #break-volume-group,
+body.mode-focus #break-time-handle {
   opacity: 0;
   pointer-events: none;
 }
@@ -240,13 +245,18 @@ body.mode-break #svg-break-group {
   filter: url(#break-glow);
 }
 
+body.mode-break #break-fill-circle {
+  cursor: pointer;
+}
+
 body.mode-break #svg-focus-group {
   opacity: 0.34;
   filter: saturate(0.35);
   cursor: pointer;
 }
 
-body.mode-break #focus-volume-group {
+body.mode-break #focus-volume-group,
+body.mode-break #focus-time-handle {
   opacity: 0;
   pointer-events: none;
 }
@@ -314,24 +324,29 @@ body.mode-break #focus-volume-group {
   align-items: center;
   justify-content: center;
   text-align: center;
+  pointer-events: none;
   transition: opacity 0.25s ease;
 }
 
-/* Focus center is (355/840 = 42.26%, 390/760 = 51.32%) */
+.circle-inner-overlay > * {
+  pointer-events: auto;
+}
+
+/* Focus center is (355/840 = 42.26%, 370/770 = 48.05%) */
 .focus-overlay {
   left: 42.26%;
-  top: 55.5%;
+  top: 52.5%;
   transform: translate(-50%, -50%);
   width: 47%;
   z-index: 10;
 }
 
-/* Break center is (490/840 = 58.33%, 480/760 = 63.16%) */
+/* Break center is (445/840 = 52.98%, 535/770 = 69.48%) */
 .break-overlay {
-  left: 58.33%;
-  top: 64.5%;
+  left: 52.98%;
+  top: 70.5%;
   transform: translate(-50%, -50%);
-  width: 38%;
+  width: 36%;
   z-index: 10;
 }
 
@@ -341,13 +356,15 @@ body.mode-break .focus-overlay {
   pointer-events: none;
 }
 
-/* Tasks inside Focus circle */
+/* Tasks inside Focus circle (generous padding acts as click buffer so mis-clicks don't pause timer) */
 .focus-tasks-list {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 0.65cqw;
-  margin-bottom: 1.1cqw;
+  margin-bottom: 0.4cqw;
+  padding: 1.5cqw 2.4cqw;
+  border-radius: 1.8cqw;
   width: 100%;
   max-width: 96%;
 }

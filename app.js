@@ -6,19 +6,20 @@ import {
 } from './db.js';
 
 // ---------- Constants & Helpers ----------
-const DEFAULT_FOCUS_TRACK = {
-  id: 'default-focus',
-  name: 'Focus Default (Lo-Fi)',
-  url: './assets/audio/focus-default.mp3',
-  isDefault: true,
-};
-
-const DEFAULT_BREAK_TRACK = {
-  id: 'default-break',
-  name: 'Break Default',
-  url: './assets/audio/break-default.mp3',
-  isDefault: true,
-};
+let repoTracks = [
+  {
+    id: 'default-focus',
+    name: 'Chill Lo-Fi & Ambient Instrumental (Focus)',
+    url: './assets/audio/focus-default.mp3',
+    isDefault: true,
+  },
+  {
+    id: 'default-break',
+    name: 'Relaxing Ambient Interlude (Break)',
+    url: './assets/audio/break-default.mp3',
+    isDefault: true,
+  },
+];
 
 const NO_TRACK = {
   id: 'none',
@@ -26,6 +27,11 @@ const NO_TRACK = {
   url: null,
   isDefault: true,
 };
+
+function computeDefaultBreakIncrement(breakMins) {
+  if (breakMins <= 5) return 1;
+  return Math.max(2, Math.round(breakMins / 3));
+}
 
 function uid(prefix = 'id') {
   return `${prefix}_${Math.random().toString(36).slice(2, 9)}`;
@@ -75,7 +81,8 @@ const defaultState = {
   focusDurationMin: 25,
   breakDurationMin: 5,
   focusIncrementMin: 5,
-  breakIncrementMin: 2,
+  breakIncrementMin: 1,
+  breakIncrementCustom: false,
 
   // Per-session runtime values (not persisted globally)
   currentSessionMin: 25,
@@ -159,6 +166,9 @@ function loadInitialState() {
   if (!merged.breakMusicId || merged.breakMusicId === 'none') {
     merged.breakMusicId = 'default-break';
   }
+  if (!merged.breakIncrementCustom) {
+    merged.breakIncrementMin = computeDefaultBreakIncrement(merged.breakDurationMin);
+  }
 
   merged.currentSessionMin = merged.mode === 'break' ? merged.breakDurationMin : merged.focusDurationMin;
   merged.remainingSec = merged.currentSessionMin * 60;
@@ -172,6 +182,7 @@ function persist() {
     breakDurationMin: state.breakDurationMin,
     focusIncrementMin: state.focusIncrementMin,
     breakIncrementMin: state.breakIncrementMin,
+    breakIncrementCustom: state.breakIncrementCustom,
     categories: state.categories,
     selectedCategoryId: state.selectedCategoryId,
     tasks: state.tasks,
@@ -194,6 +205,8 @@ const el = {
   timerSvg: document.getElementById('timer-svg'),
   svgFocusGroup: document.getElementById('svg-focus-group'),
   svgBreakGroup: document.getElementById('svg-break-group'),
+  focusFillCircle: document.getElementById('focus-fill-circle'),
+  breakFillCircle: document.getElementById('break-fill-circle'),
   focusArc: document.getElementById('focus-progress-arc'),
   breakArc: document.getElementById('break-progress-arc'),
   focusTitleTextpath: document.getElementById('focus-title-textpath'),
@@ -298,8 +311,8 @@ const el = {
 };
 
 // ---------- Geometry Helpers for SVG Arcs & Sliders ----------
-const FOCUS_GEOM = { cx: 355, cy: 390, r: 285, volR: 335, volStartDeg: -80, volEndDeg: 5 };
-const BREAK_GEOM = { cx: 490, cy: 480, r: 196, volR: 238, volStartDeg: -48, volEndDeg: 34 };
+const FOCUS_GEOM = { cx: 355, cy: 370, r: 280, volR: 332, volStartDeg: -76, volEndDeg: -6 };
+const BREAK_GEOM = { cx: 445, cy: 535, r: 188, volR: 234, volStartDeg: -18, volEndDeg: 48 };
 
 function polarToXY(cx, cy, r, deg) {
   const rad = (deg * Math.PI) / 180;
@@ -355,7 +368,7 @@ function updateVolumeSliderVisuals() {
     el.focusVolFill.style.opacity = '0';
   }
   const fThumbPos = polarToXY(FOCUS_GEOM.cx, FOCUS_GEOM.cy, FOCUS_GEOM.volR, fVolDeg);
-  el.focusVolThumb.setAttribute('transform', `translate(${fThumbPos.x.toFixed(1)}, ${fThumbPos.y.toFixed(1)}) rotate(${fVolDeg + 90})`);
+  el.focusVolThumb.setAttribute('transform', `translate(${fThumbPos.x.toFixed(1)}, ${fThumbPos.y.toFixed(1)})`);
 
   const bVol = Math.max(0, Math.min(1, state.breakVolume));
   el.breakVolTrack.setAttribute('d', describeArc(BREAK_GEOM.cx, BREAK_GEOM.cy, BREAK_GEOM.volR, BREAK_GEOM.volStartDeg, BREAK_GEOM.volEndDeg));
@@ -367,7 +380,7 @@ function updateVolumeSliderVisuals() {
     el.breakVolFill.style.opacity = '0';
   }
   const bThumbPos = polarToXY(BREAK_GEOM.cx, BREAK_GEOM.cy, BREAK_GEOM.volR, bVolDeg);
-  el.breakVolThumb.setAttribute('transform', `translate(${bThumbPos.x.toFixed(1)}, ${bThumbPos.y.toFixed(1)}) rotate(${bVolDeg + 90})`);
+  el.breakVolThumb.setAttribute('transform', `translate(${bThumbPos.x.toFixed(1)}, ${bThumbPos.y.toFixed(1)})`);
 
   el.focusVolPlayIcon.classList.toggle('hidden', state.isMusicPlaying);
   el.focusVolPauseIcon.classList.toggle('hidden', !state.isMusicPlaying);
@@ -658,7 +671,7 @@ function advanceSequenceOrSwitchTo(fallbackMode) {
 
 // ---------- Audio Player with Dual Audio Instances & Resume-From-Timestamp ----------
 function getAllTracks() {
-  return [DEFAULT_FOCUS_TRACK, DEFAULT_BREAK_TRACK, NO_TRACK, ...uploadedTracks];
+  return [...repoTracks, NO_TRACK, ...uploadedTracks];
 }
 
 function getModeAudio(mode = state.mode) {
@@ -1206,10 +1219,43 @@ function bindEvents() {
   el.focusTimeDisplay.addEventListener('click', toggleTimer);
   el.breakTimeDisplay.addEventListener('click', toggleTimer);
 
+  // Clicking empty interior of active timer circle pauses/resumes
+  el.focusFillCircle.addEventListener('click', (e) => {
+    if (state.mode === 'focus') {
+      e.stopPropagation();
+      toggleTimer();
+    }
+  });
+  el.breakFillCircle.addEventListener('click', (e) => {
+    if (state.mode === 'break') {
+      e.stopPropagation();
+      toggleTimer();
+    }
+  });
+
+  // Prevent mis-clicks in the task buffer area from toggling the timer
+  el.focusTasksList.addEventListener('click', (e) => e.stopPropagation());
+
   el.focusMinus.addEventListener('click', () => adjustDuration(-state.focusIncrementMin));
   el.focusPlus.addEventListener('click', () => adjustDuration(state.focusIncrementMin));
-  el.breakMinus.addEventListener('click', () => adjustDuration(-state.breakIncrementMin));
-  el.breakPlus.addEventListener('click', () => adjustDuration(state.breakIncrementMin));
+  el.breakMinus.addEventListener('click', () => {
+    const inc = state.breakIncrementCustom
+      ? state.breakIncrementMin
+      : computeDefaultBreakIncrement(state.currentSessionMin);
+    adjustDuration(-inc);
+  });
+  el.breakPlus.addEventListener('click', () => {
+    const inc = state.breakIncrementCustom
+      ? state.breakIncrementMin
+      : computeDefaultBreakIncrement(state.currentSessionMin);
+    adjustDuration(inc);
+  });
+
+  // Auto-update suggested Break increment in Settings when Break duration changes
+  el.settingBreakDur.addEventListener('input', () => {
+    const mins = Math.max(1, Number(el.settingBreakDur.value) || 5);
+    el.settingBreakInc.value = computeDefaultBreakIncrement(mins);
+  });
 
   el.svgBreakGroup.addEventListener('click', () => {
     if (state.mode !== 'focus') return;
@@ -1308,7 +1354,9 @@ function bindEvents() {
     state.focusDurationMin = Math.max(1, Math.min(180, Number(el.settingFocusDur.value) || 25));
     state.focusIncrementMin = Math.max(1, Math.min(30, Number(el.settingFocusInc.value) || 5));
     state.breakDurationMin = Math.max(1, Math.min(60, Number(el.settingBreakDur.value) || 5));
-    state.breakIncrementMin = Math.max(1, Math.min(15, Number(el.settingBreakInc.value) || 2));
+    const enteredBreakInc = Math.max(1, Math.min(20, Number(el.settingBreakInc.value) || computeDefaultBreakIncrement(state.breakDurationMin)));
+    state.breakIncrementCustom = enteredBreakInc !== computeDefaultBreakIncrement(state.breakDurationMin);
+    state.breakIncrementMin = enteredBreakInc;
     state.focusMusicId = el.selectFocusMusic.value;
     state.breakMusicId = el.selectBreakMusic.value;
     state.sequenceEnabled = el.toggleSequence.checked;
@@ -1420,6 +1468,18 @@ function bindEvents() {
 
 // ---------- Init ----------
 async function init() {
+  try {
+    const res = await fetch('./assets/audio/tracks.json');
+    if (res.ok) {
+      const list = await res.json();
+      if (Array.isArray(list) && list.length > 0) {
+        repoTracks = list.map((t) => ({ ...t, isDefault: true }));
+      }
+    }
+  } catch (err) {
+    console.warn('Using built-in default track list:', err);
+  }
+
   try {
     const stored = await loadUploadedTracks();
     uploadedTracks = stored.map((item) => ({

@@ -1,0 +1,14 @@
+[
+  {
+    "id": "default-focus",
+    "name": "Chill Lo-Fi & Ambient Instrumental (Focus)",
+    "url": "./assets/audio/focus-default.mp3",
+    "role": "focus"
+  },
+  {
+    "id": "default-break",
+    "name": "Relaxing Ambient Interlude (Break)",
+    "url": "./assets/audio/break-default.mp3",
+    "role": "break"
+  }
+]
